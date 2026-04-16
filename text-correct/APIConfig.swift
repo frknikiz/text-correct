@@ -11,6 +11,7 @@ enum ServiceType {
     case correction
     case translateToEnglish
     case translateToTurkish
+    case slackAnnouncement
 }
 
 class APIConfig: ObservableObject {
@@ -114,6 +115,15 @@ class APIConfig: ObservableObject {
                 Girdi: "The weather is beautiful today."
                 Cevap: {"\(jsonKey)": "Bugün hava çok güzel."}
                 """
+            case let r where r.contains("Slack"):
+                return """
+                ÖRNEKLER:
+                Girdi: "yarin saat 10 da toplanti var herkesin katilmasi zorunlu"
+                Cevap: {"\(jsonKey)": "📢 *Duyuru*\\n\\nYarın saat 10:00'da toplantı var.\\n✅ Herkesin katılımı zorunludur."}
+
+                Girdi: "yeni proje basliyor ekibe bildirin"
+                Cevap: {"\(jsonKey)": "🚀 *Yeni Proje Başlıyor!*\\n\\nEkibe bildiriniz."}
+                """
             default:
                 return ""
             }
@@ -162,6 +172,24 @@ class APIConfig: ObservableObject {
         return template.buildPrompt()
     }
 
+    private func getSlackAnnouncementPrompt() -> String {
+        let template = PromptTemplate(
+            role: "Slack duyuru uzmanısın. Görevin verilen duyuru metnindeki Türkçe hataları düzeltmek ve Slack mesaj formatına dönüştürmek",
+            rules: [
+                "Önce metindeki tüm Türkçe hataları düzelt: imla, noktalama, kelime ve büyük/küçük harf hataları",
+                "Sonra metni güzel bir Slack duyuru formatına dönüştür: uygun emojiler, *bold* başlıklar, madde işaretleri kullan",
+                "Duyurunun türüne göre uygun emojiler seç (ℹ️ bilgi, ⚠️ uyarı, 🎉 kutlama, 📢 genel duyuru, 🚀 yeni başlangıç, ✅ onay, ❗ önemli vb.)",
+                "Slack markdown formatting kullan: *kalın*, _italik_, ~üstü çizili~, • madde işaretleri",
+                "Anlamı kesinlikle değiştirme - sadece düzelt ve formatla",
+                "Gereksiz yere fazla emoji kullanma, profesyonel durmalı",
+                "Cevap MUTLAKA Türkçe olmalı",
+                "Cevap MUTLAKA JSON formatında olmalı, başka hiçbir şey ekleme"
+            ],
+            targetLanguage: "Turkish"
+        )
+        return template.buildPrompt()
+    }
+
     func getSystemPrompt(for type: ServiceType) -> String {
         switch type {
         case .correction:
@@ -170,6 +198,8 @@ class APIConfig: ObservableObject {
             return getTranslateToEnglishPrompt()
         case .translateToTurkish:
             return getTranslateToTurkishPrompt()
+        case .slackAnnouncement:
+            return getSlackAnnouncementPrompt()
         }
     }
 

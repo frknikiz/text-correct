@@ -18,7 +18,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var onboardingWindow: NSWindow?
     var debugWindow: NSWindow?
     var settingsWindow: NSWindow?
-    var textCorrectService: TextCorrectService?
     let permissionChecker = PermissionChecker()
     let logger = LogManager.shared
 
@@ -42,6 +41,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     @objc func serviceTranslateToTurkish(_ pboard: NSPasteboard, userData: String?, error errorPtr: AutoreleasingUnsafeMutablePointer<NSString?>) {
         handleService(pboard, serviceType: .translateToTurkish, processingMessage: "Metin Türkçe'ye çevriliyor...", successNotificationTitle: "Türkçe'ye Çevrildi", error: errorPtr)
+    }
+
+    @objc func serviceSlackAnnouncement(_ pboard: NSPasteboard, userData: String?, error errorPtr: AutoreleasingUnsafeMutablePointer<NSString?>) {
+        handleService(pboard, serviceType: .slackAnnouncement, processingMessage: "Slack duyurusu hazırlanıyor...", successNotificationTitle: "Slack Duyurusu Hazır", error: errorPtr)
     }
 
     private func handleService(
@@ -234,10 +237,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         // EXPLICIT REGISTRATION
         logger.info("Registering service provider: text-correct")
         NSRegisterServicesProvider(self, "text-correct")
-
-        // Initialize the service
-        logger.info("Initializing TextCorrectService")
-        textCorrectService = TextCorrectService()
 
         // Register the service with the system
         logger.info("Updating dynamic services")
